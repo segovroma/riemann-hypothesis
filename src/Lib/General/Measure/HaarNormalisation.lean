@@ -146,15 +146,22 @@ lemma lintegral_ofReal_eq_of_integral_eq {β : Type*} [MeasurableSpace β] {ν :
     ∫⁻ x : β, ENNReal.ofReal (f x) ∂ν = ENNReal.ofReal v := by
   rw [← ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (hv.trans_ne hv_ne)) hf, hv]
 
-/-- The Gamma integral as a lower integral: for positive `b`, `r` and `K`, the integral of
-`K t ^ (b - 1) exp (-r t)` over `t > 0` is `K r ^ (-b) Γ(b)`. -/
-lemma lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi {b r K : ℝ} (hb : 0 < b) (hr : 0 < r)
-    (hK : 0 < K) :
+/-- For positive `b` and `r` and any real `K`, the lower integral of
+`ENNReal.ofReal (K t ^ (b - 1) exp (-r t))` over `t > 0` equals
+`ENNReal.ofReal (K r ^ (-b) Γ(b))`. Both sides vanish when `K ≤ 0`. -/
+lemma lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi {b r K : ℝ} (hb : 0 < b) (hr : 0 < r) :
     ∫⁻ t : ℝ in Set.Ioi 0, ENNReal.ofReal (K * (t ^ (b - 1) * rexp (-(r * t)))) =
       ENNReal.ofReal (K * ((1 / r) ^ b * Gamma b)) := by
-  refine lintegral_ofReal_eq_of_integral_eq ?_ (by positivity)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) ↦ by positivity)
-  rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_Ioi hb hr]
+  by_cases hK : 0 < K
+  · refine lintegral_ofReal_eq_of_integral_eq ?_ (by positivity)
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) ↦ by positivity)
+    rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_Ioi hb hr]
+  · have hK_nonpos := le_of_not_gt hK
+    have h_rhs : K * ((1 / r) ^ b * Gamma b) ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg hK_nonpos (by positivity)
+    rw [ENNReal.ofReal_of_nonpos h_rhs]
+    refine setLIntegral_eq_zero measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+    exact ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hK_nonpos (by positivity))
 
 variable {V : Type} {W : Type} [MeasureSpace V] [MeasureSpace W]
   {q : V → ℝ} {q' : W → ℝ} {a b : ℝ} {ι : Type} [Fintype ι]
@@ -177,10 +184,10 @@ lemma lintegral_inv_add_rpow [h : HasGaussianIntegral a q] {s c : ℝ} (hc : 0 <
   -- swap the integrals, integrate in `x` by `HasGaussianIntegral.integral_exp_eq`, and read the
   -- result as a Gamma integral.
   let F (x : V) (t : ℝ) : ℝ := (Gamma s)⁻¹ * (t ^ (s - 1) * rexp (-((c + q x) * t)))
-  rw [← lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi (sub_pos.2 ha) hc (by positivity),
+  rw [← lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi (sub_pos.2 ha) hc,
     lintegral_congr (g := fun x ↦ ∫⁻ t in Set.Ioi 0, ENNReal.ofReal (F x t)) fun x ↦ by
       rw [lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi hs
-        (add_pos_of_pos_of_nonneg hc (hq_nonneg x)) (by positivity)]
+        (add_pos_of_pos_of_nonneg hc (hq_nonneg x))]
       exact congrArg ENNReal.ofReal (by field_simp),
     lintegral_lintegral_swap (by fun_prop)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦
