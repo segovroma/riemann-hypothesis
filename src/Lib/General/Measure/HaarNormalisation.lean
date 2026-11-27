@@ -152,16 +152,15 @@ lemma lintegral_ofReal_eq_of_integral_eq {β : Type*} [MeasurableSpace β] {ν :
 lemma lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi {b r K : ℝ} (hb : 0 < b) (hr : 0 < r) :
     ∫⁻ t : ℝ in Set.Ioi 0, ENNReal.ofReal (K * (t ^ (b - 1) * rexp (-(r * t)))) =
       ENNReal.ofReal (K * ((1 / r) ^ b * Gamma b)) := by
-  by_cases hK : 0 < K
-  · refine lintegral_ofReal_eq_of_integral_eq ?_ (by positivity)
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) ↦ by positivity)
-    rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_Ioi hb hr]
-  · have hK_nonpos := le_of_not_gt hK
-    have h_rhs : K * ((1 / r) ^ b * Gamma b) ≤ 0 :=
-      mul_nonpos_of_nonpos_of_nonneg hK_nonpos (by positivity)
-    rw [ENNReal.ofReal_of_nonpos h_rhs]
-    refine setLIntegral_eq_zero measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-    exact ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hK_nonpos (by positivity))
+  -- The Gamma kernel is nonnegative on the integration domain, so clip the scalar first.
+  have h_gamma :=
+    lintegral_ofReal_eq_of_integral_eq (integral_rpow_mul_exp_neg_mul_Ioi hb hr)
+      (by positivity) (ae_restrict_of_forall_mem measurableSet_Ioi
+        fun t (ht : 0 < t) ↦ by positivity)
+  rw [ENNReal.ofReal_mul' (by positivity), ← h_gamma,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  exact setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦
+    ENNReal.ofReal_mul' (by positivity)
 
 variable {V : Type} {W : Type} [MeasureSpace V] [MeasureSpace W]
   {q : V → ℝ} {q' : W → ℝ} {a b : ℝ} {ι : Type} [Fintype ι]
